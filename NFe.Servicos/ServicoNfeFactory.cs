@@ -243,6 +243,8 @@ namespace NFe.Servicos
 
                 case ServicoNFe.RecepcaoEventoComprovanteEntregaNFe:
                 case ServicoNFe.RecepcaoEventoCancComprovanteEntregaNFe:
+                case ServicoNFe.RecepcaoEventoApropriacaoCreditoCbsDevolucaoNFe:
+                case ServicoNFe.RecepcaoEventoCancelamentoEventoANNFe:
                     return new RecepcaoEvento4AN(url, certificado, cfg.TimeOut);
 
                 case ServicoNFe.RecepcaoEventoPerecimentoTransporteNFe:

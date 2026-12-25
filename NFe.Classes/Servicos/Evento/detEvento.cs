@@ -454,6 +454,22 @@ namespace NFe.Classes.Servicos.Evento
 
         #endregion
 
+        #region Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução (211122)
+
+        /// <summary>
+        /// P23 - Informações de crédito de CBS.
+        /// </summary>
+        [XmlElement("gCreditoCBS")]
+        public List<gCreditoCBS> gCreditoCBS { get; set; }
+
+        public bool ShouldSerializegCreditoCBS()
+        {
+            return gCreditoCBS != null &&
+                   gCreditoCBS.Count > 0;
+        }
+
+        #endregion
+
         #region Manifestação do Fisco sobre Pedido de Transferência de Crédito (412120 e 412130)
 
         /// <summary>

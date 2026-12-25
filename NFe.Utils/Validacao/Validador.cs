@@ -60,6 +60,8 @@ namespace NFe.Utils.Validacao
                 case ServicoNFe.RecepcaoEventoManifestacaoTransfCredCBSNFe:
                 case ServicoNFe.RecepcaoEventoManifestacaoFiscoTransfCredIBSNFe:
                 case ServicoNFe.RecepcaoEventoManifestacaoFiscoTransfCredCBSNFe:
+                case ServicoNFe.RecepcaoEventoApropriacaoCreditoCbsDevolucaoNFe:
+                case ServicoNFe.RecepcaoEventoCancelamentoEventoANNFe:
                     return "envEvento_v1.00.xsd";
                 case ServicoNFe.RecepcaoEventoEpec:
                     return "envEPEC_v1.00.xsd";
@@ -145,6 +147,7 @@ namespace NFe.Utils.Validacao
                     falhas = ValidaDetEvento(stringXml, Path.Combine(pathSchema, "e112130_v1.00.xsd"));
                     break;
                 case ServicoNFe.RecepcaoEventoCancelamentoEventoNFe:
+                case ServicoNFe.RecepcaoEventoCancelamentoEventoANNFe:
                     falhas = ValidaDetEvento(stringXml, Path.Combine(pathSchema, "e110001_v1.00.xsd"));
                     break;
                 case ServicoNFe.RecepcaoEventoPagamentoIntegralNFe:
@@ -161,6 +164,9 @@ namespace NFe.Utils.Validacao
                     break;
                 case ServicoNFe.RecepcaoEventoApropriacaoCredPresumidoNFe:
                     falhas = ValidaDetEvento(stringXml, Path.Combine(pathSchema, "e211110_v1.00.xsd"));
+                    break;
+                case ServicoNFe.RecepcaoEventoApropriacaoCreditoCbsDevolucaoNFe:
+                    falhas = ValidaDetEvento(stringXml, Path.Combine(pathSchema, "e211122_v1.00.xsd"));
                     break;
                 case ServicoNFe.RecepcaoEventoPerecimentoTransporteAdquirenteNFe:
                     falhas = ValidaDetEvento(stringXml, Path.Combine(pathSchema, "e211124_v1.00.xsd"));

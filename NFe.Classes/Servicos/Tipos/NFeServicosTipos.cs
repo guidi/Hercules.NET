@@ -200,7 +200,17 @@ namespace NFe.Classes.Servicos.Tipos
         /// <summary>
         ///     serviço destinado à recepção de mensagem do Evento de Atualização da Data de Previsão de Entrega
         /// </summary>
-        RecepcaoEventoAtualizacaoPrevisaoEntregaNFe
+        RecepcaoEventoAtualizacaoPrevisaoEntregaNFe,
+
+        /// <summary>
+        ///     serviço destinado à recepção de mensagem do Evento de Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução de vendas anteriores a janeiro/2027 (Ambiente Nacional)
+        /// </summary>
+        RecepcaoEventoApropriacaoCreditoCbsDevolucaoNFe,
+
+        /// <summary>
+        ///     serviço destinado à recepção de mensagem do Evento de Cancelamento de Evento autorizado no Ambiente Nacional (evento 211122)
+        /// </summary>
+        RecepcaoEventoCancelamentoEventoANNFe
     }
 
     /// <summary>
@@ -246,6 +256,7 @@ namespace NFe.Classes.Servicos.Tipos
     ///     112150 - Atualização da Data de Previsão de Entrega
     ///     211110 - Solicitação de Apropriação de crédito presumido
     ///     211120 - Destinação de item para consumo pessoal
+    ///     211122 - Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução de vendas anteriores a janeiro/2027
     ///     211124 - Perecimento, perda, roubo ou furto durante o transporte contratado pelo adquirente
     ///     211128 - Aceite de débito na apuração por emissão de nota de crédito
     ///     211130 - Imobilização de Item
@@ -394,6 +405,13 @@ namespace NFe.Classes.Servicos.Tipos
         [Description("Destinação de item para consumo pessoal")]
         [XmlEnum("211120")]
         TeNfeDestinacaoConsumoPessoalNFe = 211120,
+
+        /// <summary>
+        /// 211122 - Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução de vendas anteriores a janeiro/2027
+        /// </summary>
+        [Description("Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução de vendas anteriores a janeiro/2027")]
+        [XmlEnum("211122")]
+        TeNfeApropriacaoCreditoCbsDevolucaoNFe = 211122,
 
         /// <summary>
         /// 211124 - Perecimento, perda, roubo ou furto durante o transporte contratado pelo adquirente

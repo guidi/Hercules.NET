@@ -394,7 +394,9 @@ namespace NFe.Servicos
                 ServicoNFe.RecepcaoEventoManifestacaoTransfCredIBSNFe,
                 ServicoNFe.RecepcaoEventoManifestacaoTransfCredCBSNFe,
                 ServicoNFe.RecepcaoEventoManifestacaoFiscoTransfCredIBSNFe,
-                ServicoNFe.RecepcaoEventoManifestacaoFiscoTransfCredCBSNFe
+                ServicoNFe.RecepcaoEventoManifestacaoFiscoTransfCredCBSNFe,
+                ServicoNFe.RecepcaoEventoApropriacaoCreditoCbsDevolucaoNFe,
+                ServicoNFe.RecepcaoEventoCancelamentoEventoANNFe
             };
             if (
                 !listaEventos.Contains(servicoEvento))
@@ -1331,8 +1333,10 @@ namespace NFe.Servicos
             if (string.IsNullOrWhiteSpace(nProtEvento))
                 throw new ArgumentException("Informe o protocolo do evento a ser cancelado.", nameof(nProtEvento));
 
+            var servicoEvento = ServicoDoCancelamentoDeEvento(tpEventoAut);
+
             var versaoServico =
-                ServicoNFe.RecepcaoEventoCancelamentoEventoNFe.VersaoServicoParaString(
+                servicoEvento.VersaoServicoParaString(
                     _cFgServico.VersaoRecepcaoEventoRTC);
 
             var detEvento = new detEvento
@@ -1347,7 +1351,7 @@ namespace NFe.Servicos
 
             var infEvento = new infEventoEnv
             {
-                cOrgao = Estado.SVRS,
+                cOrgao = servicoEvento == ServicoNFe.RecepcaoEventoCancelamentoEventoANNFe ? Estado.AN : Estado.SVRS,
                 tpAmb = _cFgServico.tpAmb,
                 chNFe = chaveNFe,
                 dhEvento = dhEvento ?? DateTime.Now,
@@ -1364,7 +1368,7 @@ namespace NFe.Servicos
 
             var evento = new evento { versao = versaoServico, infEvento = infEvento };
 
-            var retorno = RecepcaoEvento(idlote, new List<evento> { evento }, ServicoNFe.RecepcaoEventoCancelamentoEventoNFe, _cFgServico.VersaoRecepcaoEventoRTC, true);
+            var retorno = RecepcaoEvento(idlote, new List<evento> { evento }, servicoEvento, _cFgServico.VersaoRecepcaoEventoRTC, true);
             return retorno;
         }
 
@@ -1381,8 +1385,23 @@ namespace NFe.Servicos
         /// <returns>Retorna um objeto da classe RetornoRecepcaoEvento com o retorno do serviço RecepcaoEvento</returns>
         public RetornoRecepcaoEvento RecepcaoEventoCancelamentoEvento(int idlote, List<evento> eventos, bool assinar = false)
         {
-            var retorno = RecepcaoEvento(idlote, eventos, ServicoNFe.RecepcaoEventoCancelamentoEventoNFe, _cFgServico.VersaoRecepcaoEventoRTC, assinar);
+            var servicos = eventos.Select(e => ServicoDoCancelamentoDeEvento(e.infEvento.detEvento.tpEventoAut)).Distinct().ToList();
+            if (servicos.Count > 1)
+                throw new ArgumentException("O cancelamento do evento 211122 é autorizado no Ambiente Nacional, e o dos demais, na SVRS: envie-os em lotes separados.", nameof(eventos));
+
+            var servicoEvento = servicos.Count == 1 ? servicos[0] : ServicoNFe.RecepcaoEventoCancelamentoEventoNFe;
+            var retorno = RecepcaoEvento(idlote, eventos, servicoEvento, _cFgServico.VersaoRecepcaoEventoRTC, assinar);
             return retorno;
+        }
+
+        /// <summary>
+        /// O cancelamento do evento 211122 é autorizado no Ambiente Nacional; o dos demais eventos, na SVRS (NT 2026.011, 2.32, P23-20 e P23-30).
+        /// </summary>
+        private static ServicoNFe ServicoDoCancelamentoDeEvento(NFeTipoEvento? tpEventoAut)
+        {
+            return tpEventoAut == NFeTipoEvento.TeNfeApropriacaoCreditoCbsDevolucaoNFe
+                ? ServicoNFe.RecepcaoEventoCancelamentoEventoANNFe
+                : ServicoNFe.RecepcaoEventoCancelamentoEventoNFe;
         }
 
         /// <summary>
@@ -2121,6 +2140,84 @@ namespace NFe.Servicos
         public RetornoRecepcaoEvento RecepcaoEventoApropriacaoCreditoBensServicos(int idlote, List<evento> eventos, bool assinar = false)
         {
             var retorno = RecepcaoEvento(idlote, eventos, ServicoNFe.RecepcaoEventoApropriacaoCreditoBensServicosNFe, _cFgServico.VersaoRecepcaoEventoRTC, assinar);
+            return retorno;
+        }
+
+        /// <summary>
+        /// Recepção do Evento de Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução de vendas anteriores a janeiro/2027
+        /// </summary>
+        /// <param name="idlote">Nº do lote</param>
+        /// <param name="sequenciaEvento">Sequência do evento</param>
+        /// <param name="cpfcnpj">CPF/CNPJ do autor do evento</param>
+        /// <param name="chaveNFe">Chave de acesso da NF-e vinculada ao evento</param>
+        /// <param name="tpAutor">Autor do evento: 1 = Empresa Emitente (NF-e de entrada) ou 2 = Empresa Destinatária (NF-e de saída)</param>
+        /// <param name="creditos">Informações de crédito de CBS por item</param>
+        /// <param name="ufAutor">Código da UF do autor do evento</param>
+        /// <param name="versaoAplicativo">Versão do aplicativo do autor do evento</param>
+        /// <param name="dhEvento">Data e hora do evento</param>
+        /// <returns>Retorna um objeto da classe RetornoRecepcaoEvento com o retorno do serviço RecepcaoEvento</returns>
+        public RetornoRecepcaoEvento RecepcaoEventoApropriacaoCreditoCbsDevolucao(int idlote,
+            int sequenciaEvento, string cpfcnpj, string chaveNFe,
+            TipoAutor tpAutor, List<gCreditoCBS> creditos,
+            Estado? ufAutor = null, string versaoAplicativo = null, DateTimeOffset? dhEvento = null)
+        {
+            if (tpAutor != TipoAutor.taEmpresaEmitente && tpAutor != TipoAutor.taEmpresaDestinataria)
+                throw new ArgumentException("O autor deste evento é a empresa emitente (1) ou a empresa destinatária (2).", nameof(tpAutor));
+
+            if (creditos == null || !creditos.Any())
+                throw new ArgumentException("Informe ao menos um item para o evento de Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução.", nameof(creditos));
+
+            var versaoServico =
+                ServicoNFe.RecepcaoEventoApropriacaoCreditoCbsDevolucaoNFe.VersaoServicoParaString(
+                    _cFgServico.VersaoRecepcaoEventoRTC);
+
+            var detEvento = new detEvento
+            {
+                versao = versaoServico,
+                descEvento = NFeTipoEvento.TeNfeApropriacaoCreditoCbsDevolucaoNFe.Descricao(),
+                cOrgaoAutor = ufAutor ?? _cFgServico.cUF,
+                tpAutor = tpAutor,
+                verAplic = versaoAplicativo ?? "1.0",
+                gCreditoCBS = creditos
+            };
+
+            var infEvento = new infEventoEnv
+            {
+                cOrgao = Estado.AN,
+                tpAmb = _cFgServico.tpAmb,
+                chNFe = chaveNFe,
+                dhEvento = dhEvento ?? DateTime.Now,
+                tpEvento = NFeTipoEvento.TeNfeApropriacaoCreditoCbsDevolucaoNFe,
+                nSeqEvento = sequenciaEvento,
+                verEvento = versaoServico,
+                detEvento = detEvento
+            };
+
+            if (cpfcnpj.Length == 11)
+                infEvento.CPF = cpfcnpj;
+            else
+                infEvento.CNPJ = cpfcnpj;
+
+            var evento = new evento { versao = versaoServico, infEvento = infEvento };
+
+            var retorno = RecepcaoEvento(idlote, new List<evento> { evento }, ServicoNFe.RecepcaoEventoApropriacaoCreditoCbsDevolucaoNFe, _cFgServico.VersaoRecepcaoEventoRTC, true);
+            return retorno;
+        }
+
+        /// <summary>
+        /// Envia eventos do tipo "Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução de vendas anteriores a janeiro/2027" já assinados.
+        /// </summary>
+        /// <param name="idlote">Nº do lote</param>
+        /// <param name="eventos">Eventos já montados e assinados</param>
+        /// <param name="assinar">
+        /// false (padrão) para transmitir os eventos exatamente como vieram, já assinados; true para a biblioteca
+        /// calcular o Id e assinar cada evento com o certificado desta instância de ServicosNFe, sobrescrevendo o Id
+        /// que já estiver preenchido.
+        /// </param>
+        /// <returns>Retorna um objeto da classe RetornoRecepcaoEvento com o retorno do serviço RecepcaoEvento</returns>
+        public RetornoRecepcaoEvento RecepcaoEventoApropriacaoCreditoCbsDevolucao(int idlote, List<evento> eventos, bool assinar = false)
+        {
+            var retorno = RecepcaoEvento(idlote, eventos, ServicoNFe.RecepcaoEventoApropriacaoCreditoCbsDevolucaoNFe, _cFgServico.VersaoRecepcaoEventoRTC, assinar);
             return retorno;
         }
 

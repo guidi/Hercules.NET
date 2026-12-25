@@ -143,6 +143,13 @@ namespace NFe.Utils.Enderecos
                 ServicoNFe.RecepcaoEventoManifestacaoFiscoTransfCredCBSNFe
             };
 
+            // Evento da Reforma Tributária autorizado no Ambiente Nacional, e o cancelamento dele (NT 2026.011, 2.13 e 2.32)
+            var eventosRTCAmbienteNacional = new[]
+            {
+                ServicoNFe.RecepcaoEventoApropriacaoCreditoCbsDevolucaoNFe,
+                ServicoNFe.RecepcaoEventoCancelamentoEventoANNFe
+            };
+
             var hom = TipoAmbiente.Homologacao;
 
             var prod = TipoAmbiente.Producao;
@@ -1659,6 +1666,10 @@ namespace NFe.Utils.Enderecos
                             //Eventos da Reforma Tributária (NT 2025.002)
                             addServico(eventosRTC, versao1, TipoAmbiente.Producao, emissao, estado, modelo, "https://nfe.svrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx");
                             addServico(eventosRTC, versao1, TipoAmbiente.Homologacao, emissao, estado, modelo, "https://nfe-homologacao.svrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx");
+
+                            //Evento da Reforma Tributária autorizado no Ambiente Nacional (NT 2026.011)
+                            addServico(eventosRTCAmbienteNacional, versao1, TipoAmbiente.Producao, emissao, estado, modelo, "https://www.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx");
+                            addServico(eventosRTCAmbienteNacional, versao1, TipoAmbiente.Homologacao, emissao, estado, modelo, "https://hom1.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx");
                         }
                     }
                 }
@@ -1741,6 +1752,8 @@ namespace NFe.Utils.Enderecos
                 case ServicoNFe.RecepcaoEventoManifestacaoTransfCredCBSNFe:
                 case ServicoNFe.RecepcaoEventoManifestacaoFiscoTransfCredIBSNFe:
                 case ServicoNFe.RecepcaoEventoManifestacaoFiscoTransfCredCBSNFe:
+                case ServicoNFe.RecepcaoEventoApropriacaoCreditoCbsDevolucaoNFe:
+                case ServicoNFe.RecepcaoEventoCancelamentoEventoANNFe:
                     return cfgServico.VersaoRecepcaoEventoRTC;
                 case ServicoNFe.RecepcaoEventoEpec:
                     return cfgServico.VersaoRecepcaoEventoEpec;

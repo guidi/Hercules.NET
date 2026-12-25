@@ -75,6 +75,7 @@ namespace NFe.Utils.Evento
             NFeTipoEvento.TeNfeAtualizacaoDataPrevisaoEntregaNFe,
             NFeTipoEvento.TeNfeApropriacaoCredPresumidoNFe,
             NFeTipoEvento.TeNfeDestinacaoConsumoPessoalNFe,
+            NFeTipoEvento.TeNfeApropriacaoCreditoCbsDevolucaoNFe,
             NFeTipoEvento.TeNfeAceiteDebitoNotaCreditoNFe,
             NFeTipoEvento.TeNfeImobilizacaoItemNFe,
             NFeTipoEvento.TeNfeApropriacaoCreditoCombustivelNFe,
