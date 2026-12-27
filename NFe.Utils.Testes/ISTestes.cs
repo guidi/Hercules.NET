@@ -120,6 +120,131 @@ namespace NFe.Utils.Testes
             AssertValido(xml);
         }
 
+        [Theory]
+        [InlineData("410", "410003")]
+        [InlineData("400", "400001")]
+        public void Serializar_SemValores_EmiteSoOsCodigosEValidaNoXsd(string cst, string cClassTrib)
+        {
+            // NT 2026.013: os CST 400 e 410 não levam o gIS. O leiaute anterior também já aceita o grupo sem os valores.
+            var xml = Serializar(new IS { CSTIS = cst, cClassTribIS = cClassTrib });
+
+            Assert.Equal(new[] { "CSTIS", "cClassTribIS" }, Nomes(xml));
+            AssertValido(xml);
+            var relido = Serializar(Desserializar(xml));
+            Assert.True(XNode.DeepEquals(xml, relido));
+        }
+
+        [Fact]
+        public void Serializar_LeiauteAnteriorComValorZero_MantemOsTresValores()
+        {
+            // Informado qualquer campo do leiaute anterior, os três valores obrigatórios saem, como antes do gIS.
+            var xml = Serializar(new IS { CSTIS = "000", cClassTribIS = "000001", pIS = 0m });
+
+            Assert.Equal(new[] { "CSTIS", "cClassTribIS", "vBCIS", "pIS", "vIS" }, Nomes(xml));
+            AssertValido(xml);
+        }
+
+        [Fact]
+        public void Serializar_ComGISCompleto_SegueAOrdemDaNt2026013()
+        {
+            var xml = Serializar(new IS { CSTIS = "550", cClassTribIS = "550003", gIS = CriarGISCompleto() });
+
+            Assert.Equal(new[] { "CSTIS", "cClassTribIS", "gIS" }, Nomes(xml));
+            var gIS = Filho(xml, "gIS");
+            Assert.Equal(new[] { "vBCIS", "gInfAlcool", "pIS", "adRemIS", "uTrib", "qTrib", "gRed", "vIS", "gTribRegular" }, Nomes(gIS));
+            Assert.Equal(new[] { "pAlcool", "vTotalAlcoolFornecido" }, Nomes(Filho(gIS, "gInfAlcool")));
+            Assert.Equal(new[] { "pRedAliqIS", "pAliqEfetIS" }, Nomes(Filho(gIS, "gRed")));
+            Assert.Equal(new[] { "CSTRegIS", "cClassTribRegIS", "pAliqEfetRegIS", "adRemRegIS", "vTribRegIS" },
+                Nomes(Filho(gIS, "gTribRegular")));
+        }
+
+        [Fact]
+        public void Serializar_ComGIS_ArredondaPelasCasasDaNt2026013()
+        {
+            var gIS = Filho(Serializar(new IS { CSTIS = "550", cClassTribIS = "550003", gIS = CriarGISCompleto() }), "gIS");
+
+            Assert.Equal("1000.13", Filho(gIS, "vBCIS").Value);
+            Assert.Equal("13.1", Filho(Filho(gIS, "gInfAlcool"), "pAlcool").Value);
+            Assert.Equal("40000.13", Filho(Filho(gIS, "gInfAlcool"), "vTotalAlcoolFornecido").Value);
+            Assert.Equal("66.7000", Filho(gIS, "pIS").Value);
+            Assert.Equal("3.5000", Filho(gIS, "adRemIS").Value);
+            Assert.Equal("20.0000", Filho(gIS, "qTrib").Value);
+            Assert.Equal("40.0200", Filho(Filho(gIS, "gRed"), "pAliqEfetIS").Value);
+            Assert.Equal("470.25", Filho(gIS, "vIS").Value);
+        }
+
+        [Fact]
+        public void Serializar_ComGISSemOpcionais_OmiteOsGruposEOsCampos()
+        {
+            var gIS = Filho(Serializar(new IS
+            {
+                CSTIS = "000",
+                cClassTribIS = "000001",
+                gIS = new gIS { vBCIS = 1000m, gInfAlcool = new gInfAlcool { pAlcool = 13m }, pIS = 8m, vIS = 80m }
+            }), "gIS");
+
+            Assert.Equal(new[] { "vBCIS", "gInfAlcool", "pIS", "vIS" }, Nomes(gIS));
+            Assert.Equal(new[] { "pAlcool" }, Nomes(Filho(gIS, "gInfAlcool")));
+        }
+
+        [Fact]
+        public void Serializar_ComGIS_NaoEmiteOsCamposDoLeiauteAnterior()
+        {
+            var imposto = CriarIS();
+            imposto.adRemIS = 1m;
+            imposto.uTrib = "UN";
+            imposto.qTrib = 1m;
+            imposto.gIS = new gIS { vBCIS = 1000m, pIS = 1m, vIS = 10m };
+
+            Assert.Equal(new[] { "CSTIS", "cClassTribIS", "gIS" }, Nomes(Serializar(imposto)));
+        }
+
+        [Fact]
+        public void SerializarEDesserializar_PreservaOGIS()
+        {
+            var primeiroXml = Serializar(new IS { CSTIS = "550", cClassTribIS = "550003", gIS = CriarGISCompleto() });
+
+            var restaurado = Desserializar(primeiroXml);
+
+            Assert.Equal(13.1m, restaurado.gIS.gInfAlcool.pAlcool);
+            Assert.Equal("000001", restaurado.gIS.gTribRegular.cClassTribRegIS);
+            Assert.True(XNode.DeepEquals(primeiroXml, Serializar(restaurado)));
+        }
+
+        // Todos os campos do leiaute de uma vez, para conferir a ordem; não é uma combinação que uma nota real teria.
+        private static gIS CriarGISCompleto()
+        {
+            return new gIS
+            {
+                vBCIS = 1000.125m,
+                gInfAlcool = new gInfAlcool { pAlcool = 13.05m, vTotalAlcoolFornecido = 40000.125m },
+                pIS = 66.7m,
+                adRemIS = 3.5m,
+                uTrib = "20UN",
+                qTrib = 20m,
+                gRed = new gRedIS { pRedAliqIS = 40m, pAliqEfetIS = 40.02m },
+                vIS = 470.25m,
+                gTribRegular = new gTribRegularIS
+                {
+                    CSTRegIS = "000",
+                    cClassTribRegIS = "000001",
+                    pAliqEfetRegIS = 66.7m,
+                    adRemRegIS = 3.5m,
+                    vTribRegIS = 737.08m
+                }
+            };
+        }
+
+        private static XElement Filho(XElement xml, string nome)
+        {
+            return xml.Element(XName.Get(nome, NamespaceNFe));
+        }
+
+        private static IEnumerable<string> Nomes(XElement xml)
+        {
+            return xml.Elements().Select(element => element.Name.LocalName);
+        }
+
         private static IS Desserializar(XElement xml)
         {
             using (var reader = xml.CreateReader())

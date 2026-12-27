@@ -483,9 +483,10 @@ namespace NFe.Danfe.Html.Dominio
                     vIBSMun = gIBSCBS?.gIBSMun?.vIBSMun,
                     pCBS = gIBSCBS?.gCBS == null ? (decimal?)null : gIBSCBS.gCBS.gRed?.pAliqEfet ?? gIBSCBS.gCBS.pCBS,
                     vCBS = gIBSCBS?.gCBS?.vCBS,
-                    vBCIS = imposto?.IS?.vBCIS,
-                    pIS = imposto?.IS?.pIS,
-                    vIS = imposto?.IS?.vIS,
+                    //NT 2026.013: os valores do IS ficam no gIS; os campos soltos são os do leiaute anterior
+                    vBCIS = imposto?.IS?.gIS?.vBCIS ?? imposto?.IS?.vBCIS,
+                    pIS = imposto?.IS?.gIS?.gRed?.pAliqEfetIS ?? imposto?.IS?.gIS?.pIS ?? imposto?.IS?.pIS,
+                    vIS = imposto?.IS?.gIS?.vIS ?? imposto?.IS?.vIS,
                     vBCIPI = imposto?.IPI?.TipoIPI?.vBC()
                 };
             }

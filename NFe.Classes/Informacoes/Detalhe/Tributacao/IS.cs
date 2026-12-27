@@ -4,13 +4,18 @@ using System.ComponentModel;
 
 namespace NFe.Classes.Informacoes.Detalhe.Tributacao
 {
+    /// <summary>
+    /// UB01 - Informações do Imposto Seletivo. A NT 2026.013 move os valores para o grupo <see cref="gIS"/>; os campos soltos
+    /// (vBCIS a vIS) são os do leiaute anterior, mantidos para ler e gravar XML nele. Com o gIS informado, só ele é serializado.
+    /// Sem o gIS e sem nenhum campo solto (CST 400 e 410), o grupo leva só o CSTIS e o cClassTribIS.
+    /// </summary>
     public class IS
     {
-        private decimal _vBcIs;
-        private decimal _pIs;
+        private decimal? _vBcIs;
+        private decimal? _pIs;
         private decimal? _adRemIS;
         private decimal _qTrib;
-        private decimal _vIs;
+        private decimal? _vIs;
         private string _cClassTribIS;
 
         // UB02
@@ -29,17 +34,19 @@ namespace NFe.Classes.Informacoes.Detalhe.Tributacao
         [XmlElement(Order = 3)]
         public decimal vBCIS
         {
-            get => _vBcIs.Arredondar(2);
+            get => _vBcIs.GetValueOrDefault().Arredondar(2);
             set => _vBcIs = value.Arredondar(2);
         }
+        public bool ShouldSerializevBCIS() => UsaLeiauteAnterior();
 
         // UB06
         [XmlElement(Order = 4)]
         public decimal pIS
         {
-            get => _pIs.Arredondar(4);
+            get => _pIs.GetValueOrDefault().Arredondar(4);
             set => _pIs = value.Arredondar(4);
         }
+        public bool ShouldSerializepIS() => UsaLeiauteAnterior();
 
         /// <summary>
         /// UB07 - Alíquota do Imposto Seletivo (por valor), conforme NT 2025.002 v1.40.
@@ -50,7 +57,7 @@ namespace NFe.Classes.Informacoes.Detalhe.Tributacao
             get => _adRemIS.Arredondar(4);
             set => _adRemIS = value.Arredondar(4);
         }
-        public bool ShouldSerializeadRemIS() => adRemIS.HasValue;
+        public bool ShouldSerializeadRemIS() => gIS == null && adRemIS.HasValue;
 
         /// <summary>
         /// Nome anterior da alíquota específica, mantido para compatibilidade de código.
@@ -80,7 +87,7 @@ namespace NFe.Classes.Informacoes.Detalhe.Tributacao
         // UB09
         [XmlElement(Order = 7)]
         public string uTrib { get; set; }
-        public bool ShouldSerializeuTrib() => !string.IsNullOrEmpty(uTrib);
+        public bool ShouldSerializeuTrib() => gIS == null && !string.IsNullOrEmpty(uTrib);
 
         // UB10
         [XmlElement(Order = 8)]
@@ -95,9 +102,20 @@ namespace NFe.Classes.Informacoes.Detalhe.Tributacao
         [XmlElement(Order = 9)]
         public decimal vIS
         {
-            get => _vIs.Arredondar(2);
+            get => _vIs.GetValueOrDefault().Arredondar(2);
             set => _vIs = value.Arredondar(2);
         }
+        public bool ShouldSerializevIS() => UsaLeiauteAnterior();
+
+        /// <summary>
+        /// UB04 - Grupo de Informações do Imposto Seletivo (NT 2026.013).
+        /// </summary>
+        [XmlElement(Order = 10)]
+        public gIS gIS { get; set; }
+
+        // No leiaute anterior, os três valores são obrigatórios juntos: informado qualquer campo solto, os três saem.
+        private bool UsaLeiauteAnterior() => gIS == null &&
+            (_vBcIs.HasValue || _pIs.HasValue || _vIs.HasValue || _adRemIS.HasValue || ShouldSerializeuTrib());
 
         /// <summary>
         /// Define o valor de cClassTribIS a partir de um inteiro

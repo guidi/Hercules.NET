@@ -274,13 +274,29 @@
 		}
 		}
 
-		// Imposto Seletivo
+		// Imposto Seletivo: os valores ficam no gIS (NT 2026.013); os campos soltos sao os do leiaute anterior
+		var gIS = impostoSeletivo != null ? impostoSeletivo.gIS : null;
 		string isBc = &quot;&quot;, isAliq = &quot;&quot;, isValor = &quot;&quot;;
-		if (impostoSeletivo != null)
+		decimal? isAdRem = null;
+		decimal isQtrib = 0M;
+		var isUtrib = &quot;&quot;;
+		if (gIS != null)
+		{
+		isBc = FormatarValorRTC(gIS.vBCIS);
+		isAliq = FormatarAliquotaRTC(gIS.gRed != null ? gIS.gRed.pAliqEfetIS : gIS.pIS);
+		isValor = FormatarValorRTC(gIS.vIS);
+		isAdRem = gIS.adRemIS;
+		isQtrib = gIS.qTrib;
+		isUtrib = gIS.uTrib ?? &quot;&quot;;
+		}
+		else if (impostoSeletivo != null)
 		{
 		isBc = FormatarValorRTC(impostoSeletivo.vBCIS);
 		isAliq = FormatarAliquotaRTC(impostoSeletivo.pIS);
 		isValor = FormatarValorRTC(impostoSeletivo.vIS);
+		isAdRem = impostoSeletivo.adRemIS;
+		isQtrib = impostoSeletivo.qTrib;
+		isUtrib = impostoSeletivo.uTrib ?? &quot;&quot;;
 		}
 
 		// Uma linha por tributo em cada bloco: { rotulo, base } e { rotulo, aliquota, valor }
@@ -309,8 +325,8 @@
 		direita.Add(new[] { &quot;/ IPI&quot;, ipiAliq, ipiValor });
 
 		// IS (item 4.5): percentual, por quantidade ou os dois, uma linha para cada. O vIS e o total e sai uma vez so
-		var isPorQuantidade = impostoSeletivo != null &amp;&amp; impostoSeletivo.adRemIS.HasValue;
-		var isPercentual = !isPorQuantidade || impostoSeletivo.pIS != 0;
+		var isPorQuantidade = isAdRem.HasValue;
+		var isPercentual = !isPorQuantidade || (gIS != null ? gIS.pIS : impostoSeletivo.pIS) != 0;
 		if (isPercentual)
 		{
 		bases.Add(new[] { &quot;IS&quot;, isBc });
@@ -319,9 +335,8 @@
 		if (isPorQuantidade)
 		{
 		// A unidade vai no rotulo da base; com 6 letras, o maximo do XML, so ela cabe na coluna
-		var unidade = impostoSeletivo.uTrib ?? &quot;&quot;;
-		bases.Add(new[] { unidade.Length &gt; 5 ? unidade : &quot;IS &quot; + unidade, FormatarQuantidadeOpcional(impostoSeletivo.qTrib) });
-		direita.Add(new[] { isPercentual ? &quot;&quot; : &quot;/ IS&quot;, FormatarQuantidadeOpcional(impostoSeletivo.adRemIS), isPercentual ? &quot;&quot; : isValor });
+		bases.Add(new[] { isUtrib.Length &gt; 5 ? isUtrib : &quot;IS &quot; + isUtrib, FormatarQuantidadeOpcional(isQtrib) });
+		direita.Add(new[] { isPercentual ? &quot;&quot; : &quot;/ IS&quot;, FormatarQuantidadeOpcional(isAdRem), isPercentual ? &quot;&quot; : isValor });
 		}
 		bases.Add(new[] { &quot;IPI&quot;, ipiBc });
 

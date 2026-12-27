@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using NFe.Classes.Informacoes.Detalhe.Tributacao;
 using NFe.Danfe.Html.CrossCutting;
 using NFe.Danfe.Html.Dominio;
 using NFe.Danfe.Html.Testes.Fixtures;
@@ -87,6 +88,38 @@ namespace NFe.Danfe.Html.Testes
             Assert.Contains("<td class=\"rot\">IPI</td><td class=\"val\"></td>", item1);
             Assert.Contains("<td class=\"rot\">IS</td><td class=\"val\">0,25%</td>", item3);
             Assert.Contains("<td class=\"rot\">IPI</td><td class=\"val\">5,00</td>", item3);
+        }
+
+        [Theory]
+        [InlineData(false, "8,00%", "8,00")]
+        [InlineData(true, "4,80%", "4,80")]
+        public async Task GerarHtml_ItemComGIS_ImprimeOsValoresDoGrupo(bool comReducao, string aliquota, string valor)
+        {
+            // Arrange: NT 2026.013, os valores do IS no gIS; com gRed, a alíquota impressa é a efetiva
+            var nfe = NFeFixture.CriarNfeReformaTributaria(3);
+            nfe.infNFe.det[2].imposto.IS = new IS
+            {
+                CSTIS = comReducao ? "200" : "000",
+                cClassTribIS = comReducao ? "200013" : "000001",
+                gIS = new gIS
+                {
+                    vBCIS = 100m,
+                    pIS = 8m,
+                    gRed = comReducao ? new gRedIS { pRedAliqIS = 40m, pAliqEfetIS = 4.8m } : null,
+                    vIS = comReducao ? 4.8m : 8m
+                }
+            };
+            var danfe = new DanfeNFe(nfe, Status.Autorizada, "135261000001234 - 21/10/2026 10:31:00", "Hercules.NET",
+                LeiauteDanfe.ReformaTributaria);
+
+            // Act
+            var html = (await new DanfeNfeHtml2(danfe).ObterDocHtmlAsync()).Html;
+            var item3 = Regex.Match(html, "<tr><td><div class=\"descricao\"[^>]*><strong>00003</strong>.*?</tr></table></td></tr>").Value;
+
+            // Assert
+            Assert.Contains("<td class=\"rot\">IS</td><td class=\"val\">100,00</td>", item3);
+            Assert.Contains($"<td class=\"rot\">IS</td><td class=\"val\">{aliquota}</td>", item3);
+            Assert.Contains($"<td class=\"rot\">IS</td><td class=\"val\">{valor}</td>", item3);
         }
 
         [Fact]
